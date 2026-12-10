@@ -32,8 +32,8 @@ export const CONTENT = {
   // ===================== ANGLAIS =====================
   en: {
     present: {
-      phrases: [['Hello, my name is Nd.', '', 'Bonjour, je m\'appelle Nd.'], ['Nice to meet you.', '', 'Enchantée.'], ['I am from France.', '', 'Je viens de France.'], ['I live in Paris.', '', 'J\'habite à Paris.'], ['I am a student.', '', 'Je suis étudiante.'], ['I study sales and negotiation.', '', 'J\'étudie la vente et la négociation.'], ['I speak French and a little English.', '', 'Je parle français et un peu anglais.']],
-      dialogue: [['p', 'Hi! What\'s your name?', '', 'Salut ! Comment tu t\'appelles ?'], ['m', 'My name is Nd. Nice to meet you.', '', 'Je m\'appelle Nd. Enchantée.'], ['p', 'Where are you from?', '', 'D\'où viens-tu ?'], ['m', 'I am from France. I live in Paris.', '', 'Je viens de France. J\'habite à Paris.'], ['p', 'What do you do?', '', 'Qu\'est-ce que tu fais dans la vie ?'], ['m', 'I am a student.', '', 'Je suis étudiante.']],
+      phrases: [['Hello, my name is {nom}.', '', 'Bonjour, je m\'appelle {nom}.'], ['Nice to meet you.', '', 'Enchantée.'], ['I am from France.', '', 'Je viens de France.'], ['I live in Paris.', '', 'J\'habite à Paris.'], ['I am a student.', '', 'Je suis étudiante.'], ['I study sales and negotiation.', '', 'J\'étudie la vente et la négociation.'], ['I speak French and a little English.', '', 'Je parle français et un peu anglais.']],
+      dialogue: [['p', 'Hi! What\'s your name?', '', 'Salut ! Comment tu t\'appelles ?'], ['m', 'My name is {nom}. Nice to meet you.', '', 'Je m\'appelle {nom}. Enchantée.'], ['p', 'Where are you from?', '', 'D\'où viens-tu ?'], ['m', 'I am from France. I live in Paris.', '', 'Je viens de France. J\'habite à Paris.'], ['p', 'What do you do?', '', 'Qu\'est-ce que tu fais dans la vie ?'], ['m', 'I am a student.', '', 'Je suis étudiante.']],
     },
     inconnu: {
       phrases: [['Excuse me.', '', 'Excusez-moi.'], ['How are you?', '', 'Comment allez-vous ?'], ['I\'m fine, thank you. And you?', '', 'Je vais bien, merci. Et vous ?'], ['Sorry, I don\'t understand.', '', 'Désolée, je ne comprends pas.'], ['Can you repeat, please?', '', 'Pouvez-vous répéter, s\'il vous plaît ?'], ['Do you speak French?', '', 'Parlez-vous français ?'], ['Have a nice day!', '', 'Bonne journée !']],
@@ -41,7 +41,7 @@ export const CONTENT = {
     },
     ami: {
       phrases: [['Hey! Long time no see!', '', 'Salut ! Ça fait longtemps !'], ['I missed you.', '', 'Tu m\'as manqué.'], ['What\'s new?', '', 'Quoi de neuf ?'], ['Everything is good.', '', 'Tout va bien.'], ['Do you want a coffee?', '', 'Tu veux un café ?'], ['See you soon!', '', 'À bientôt !']],
-      dialogue: [['p', 'Hey Nd! Long time no see!', '', 'Salut Nd ! Ça fait longtemps !'], ['m', 'Hey! I missed you. What\'s new?', '', 'Salut ! Tu m\'as manqué. Quoi de neuf ?'], ['p', 'Everything is good. And you?', '', 'Tout va bien. Et toi ?'], ['m', 'Good! Do you want a coffee?', '', 'Bien ! Tu veux un café ?'], ['p', 'Yes, with pleasure!', '', 'Oui, avec plaisir !']],
+      dialogue: [['p', 'Hey {nom}! Long time no see!', '', 'Salut {nom} ! Ça fait longtemps !'], ['m', 'Hey! I missed you. What\'s new?', '', 'Salut ! Tu m\'as manqué. Quoi de neuf ?'], ['p', 'Everything is good. And you?', '', 'Tout va bien. Et toi ?'], ['m', 'Good! Do you want a coffee?', '', 'Bien ! Tu veux un café ?'], ['p', 'Yes, with pleasure!', '', 'Oui, avec plaisir !']],
     },
     famille: {
       phrases: [['Enjoy your meal!', '', 'Bon appétit !'], ['It\'s delicious.', '', 'C\'est délicieux.'], ['Can I have some water, please?', '', 'Je peux avoir de l\'eau, s\'il te plaît ?'], ['Can you pass me the bread?', '', 'Tu peux me passer le pain ?'], ['I\'m full, thank you.', '', 'J\'ai assez mangé, merci.'], ['This is my mother.', '', 'Voici ma mère.'], ['This is my father.', '', 'Voici mon père.']],
@@ -88,8 +88,8 @@ export const CONTENT = {
   // ===================== WOLOF =====================
   wo: {
     present: {
-      phrases: [['Salaamaleekum', '', 'Bonjour (que la paix soit sur vous)'], ['Maa ngi tudd Nd.', '', 'Je m\'appelle Nd.'], ['Faraas laa joge.', '', 'Je viens de France.'], ['Maa ngi dëkk Pari.', '', 'J\'habite à Paris.'], ['Ndongo laa.', '', 'Je suis étudiante.'], ['Damay jàng njaay.', '', 'J\'étudie le commerce.'], ['Dama dégg wolof tuuti.', '', 'Je comprends un peu le wolof.']],
-      dialogue: [['p', 'Naka nga tudd?', '', 'Comment tu t\'appelles ?'], ['m', 'Maa ngi tudd Nd.', '', 'Je m\'appelle Nd.'], ['p', 'Fan nga joge?', '', 'D\'où viens-tu ?'], ['m', 'Faraas laa joge. Maa ngi dëkk Pari.', '', 'Je viens de France. J\'habite à Paris.'], ['p', 'Looy def?', '', 'Qu\'est-ce que tu fais ?'], ['m', 'Ndongo laa.', '', 'Je suis étudiante.']],
+      phrases: [['Salaamaleekum', '', 'Bonjour (que la paix soit sur vous)'], ['Maa ngi tudd {nom}.', '', 'Je m\'appelle {nom}.'], ['Faraas laa joge.', '', 'Je viens de France.'], ['Maa ngi dëkk Pari.', '', 'J\'habite à Paris.'], ['Ndongo laa.', '', 'Je suis étudiante.'], ['Damay jàng njaay.', '', 'J\'étudie le commerce.'], ['Dama dégg wolof tuuti.', '', 'Je comprends un peu le wolof.']],
+      dialogue: [['p', 'Naka nga tudd?', '', 'Comment tu t\'appelles ?'], ['m', 'Maa ngi tudd {nom}.', '', 'Je m\'appelle {nom}.'], ['p', 'Fan nga joge?', '', 'D\'où viens-tu ?'], ['m', 'Faraas laa joge. Maa ngi dëkk Pari.', '', 'Je viens de France. J\'habite à Paris.'], ['p', 'Looy def?', '', 'Qu\'est-ce que tu fais ?'], ['m', 'Ndongo laa.', '', 'Je suis étudiante.']],
     },
     inconnu: {
       phrases: [['Salaamaleekum', '', 'Bonjour (que la paix soit sur vous)'], ['Maleekum salaam', '', 'Réponse : et sur vous la paix'], ['Na nga def?', '', 'Comment vas-tu ?'], ['Maa ngi fi rekk.', '', 'Je vais bien (je suis là).'], ['Baal ma.', '', 'Excuse-moi / Pardon.'], ['Dégguma.', '', 'Je ne comprends pas.'], ['Jërëjëf.', '', 'Merci.']],
@@ -97,11 +97,11 @@ export const CONTENT = {
     },
     ami: {
       phrases: [['Namm naa la.', '', 'Tu m\'as manqué.'], ['Lu bees?', '', 'Quoi de neuf ?'], ['Dara.', '', 'Rien.'], ['Jàmm rekk?', '', 'Tout va bien ? (la paix seulement ?)'], ['Jàmm rekk, alxamdulilaay.', '', 'Tout va bien, Dieu merci.'], ['Ba beneen yoon!', '', 'À la prochaine !']],
-      dialogue: [['p', 'Nd! Namm naa la!', '', 'Nd ! Tu m\'as manqué !'], ['m', 'Man itam namm naa la. Lu bees?', '', 'Toi aussi tu m\'as manqué. Quoi de neuf ?'], ['p', 'Dara. Jàmm rekk?', '', 'Rien. Tout va bien ?'], ['m', 'Jàmm rekk, alxamdulilaay.', '', 'Tout va bien, Dieu merci.'], ['p', 'Ba beneen yoon!', '', 'À la prochaine !']],
+      dialogue: [['p', '{nom}! Namm naa la!', '', '{nom} ! Tu m\'as manqué !'], ['m', 'Man itam namm naa la. Lu bees?', '', 'Toi aussi tu m\'as manqué. Quoi de neuf ?'], ['p', 'Dara. Jàmm rekk?', '', 'Rien. Tout va bien ?'], ['m', 'Jàmm rekk, alxamdulilaay.', '', 'Tout va bien, Dieu merci.'], ['p', 'Ba beneen yoon!', '', 'À la prochaine !']],
     },
     famille: {
       phrases: [['Kaay lekk!', '', 'Viens manger !'], ['Bisimilaay.', '', 'Au nom de Dieu (invitation à manger)'], ['Ceeb bi neex na.', '', 'Le riz est délicieux.'], ['Jox ma ndox.', '', 'Donne-moi de l\'eau.'], ['Suur naa, alxamdulilaay.', '', 'J\'ai assez mangé, Dieu merci.'], ['Kii mooy sama yaay.', '', 'Voici ma mère.'], ['Kii mooy sama baay.', '', 'Voici mon père.']],
-      dialogue: [['p', 'Nd, kaay lekk!', '', 'Nd, viens manger !'], ['m', 'Waaw. Bisimilaay.', '', 'Oui. Au nom de Dieu.'], ['m', 'Ceeb bi neex na!', '', 'Le riz est délicieux !'], ['p', 'Lekkaatal!', '', 'Ressers-toi !'], ['m', 'Déedéet, suur naa. Jërëjëf.', '', 'Non, j\'ai assez mangé. Merci.']],
+      dialogue: [['p', '{nom}, kaay lekk!', '', '{nom}, viens manger !'], ['m', 'Waaw. Bisimilaay.', '', 'Oui. Au nom de Dieu.'], ['m', 'Ceeb bi neex na!', '', 'Le riz est délicieux !'], ['p', 'Lekkaatal!', '', 'Ressers-toi !'], ['m', 'Déedéet, suur naa. Jërëjëf.', '', 'Non, j\'ai assez mangé. Merci.']],
     },
     pro: {
       phrases: [['Salaamaleekum. Na ngeen def?', '', 'Bonjour. Comment allez-vous ?'], ['Dama ñëw ngir ndaje mi.', '', 'Je viens pour le rendez-vous.'], ['Damay wut liggéey.', '', 'Je cherche du travail.'], ['Damay jàng njaay.', '', 'J\'étudie le commerce.'], ['Jërëjëf ci sa jot.', '', 'Merci pour ton temps.']],
@@ -116,8 +116,8 @@ export const CONTENT = {
   // ===================== ESPAGNOL =====================
   es: {
     present: {
-      phrases: [['Hola, me llamo Nd.', '', 'Bonjour, je m\'appelle Nd.'], ['Encantada.', '', 'Enchantée.'], ['Soy de Francia.', '', 'Je viens de France.'], ['Vivo en París.', '', 'J\'habite à Paris.'], ['Soy estudiante.', '', 'Je suis étudiante.'], ['Estudio comercio.', '', 'J\'étudie le commerce.'], ['Hablo un poco de español.', '', 'Je parle un peu espagnol.']],
-      dialogue: [['p', '¡Hola! ¿Cómo te llamas?', '', 'Salut ! Comment tu t\'appelles ?'], ['m', 'Me llamo Nd. Encantada.', '', 'Je m\'appelle Nd. Enchantée.'], ['p', '¿De dónde eres?', '', 'D\'où viens-tu ?'], ['m', 'Soy de Francia. Vivo en París.', '', 'Je viens de France. J\'habite à Paris.'], ['p', '¿A qué te dedicas?', '', 'Qu\'est-ce que tu fais dans la vie ?'], ['m', 'Soy estudiante.', '', 'Je suis étudiante.']],
+      phrases: [['Hola, me llamo {nom}.', '', 'Bonjour, je m\'appelle {nom}.'], ['Encantada.', '', 'Enchantée.'], ['Soy de Francia.', '', 'Je viens de France.'], ['Vivo en París.', '', 'J\'habite à Paris.'], ['Soy estudiante.', '', 'Je suis étudiante.'], ['Estudio comercio.', '', 'J\'étudie le commerce.'], ['Hablo un poco de español.', '', 'Je parle un peu espagnol.']],
+      dialogue: [['p', '¡Hola! ¿Cómo te llamas?', '', 'Salut ! Comment tu t\'appelles ?'], ['m', 'Me llamo {nom}. Encantada.', '', 'Je m\'appelle {nom}. Enchantée.'], ['p', '¿De dónde eres?', '', 'D\'où viens-tu ?'], ['m', 'Soy de Francia. Vivo en París.', '', 'Je viens de France. J\'habite à Paris.'], ['p', '¿A qué te dedicas?', '', 'Qu\'est-ce que tu fais dans la vie ?'], ['m', 'Soy estudiante.', '', 'Je suis étudiante.']],
     },
     inconnu: {
       phrases: [['Perdone.', '', 'Excusez-moi.'], ['¿Qué tal?', '', 'Comment ça va ?'], ['Bien, gracias. ¿Y usted?', '', 'Bien, merci. Et vous ?'], ['Lo siento, no entiendo.', '', 'Désolée, je ne comprends pas.'], ['¿Puede repetir, por favor?', '', 'Pouvez-vous répéter, s\'il vous plaît ?'], ['¿Habla francés?', '', 'Parlez-vous français ?'], ['¡Que tenga un buen día!', '', 'Bonne journée !']],
@@ -125,7 +125,7 @@ export const CONTENT = {
     },
     ami: {
       phrases: [['¡Cuánto tiempo!', '', 'Ça fait longtemps !'], ['Te he echado de menos.', '', 'Tu m\'as manqué.'], ['¿Qué hay de nuevo?', '', 'Quoi de neuf ?'], ['Todo bien.', '', 'Tout va bien.'], ['¿Quieres un café?', '', 'Tu veux un café ?'], ['¡Hasta pronto!', '', 'À bientôt !']],
-      dialogue: [['p', '¡Nd! ¡Cuánto tiempo!', '', 'Nd ! Ça fait longtemps !'], ['m', '¡Hola! Te he echado de menos. ¿Qué hay de nuevo?', '', 'Salut ! Tu m\'as manqué. Quoi de neuf ?'], ['p', 'Todo bien. ¿Y tú?', '', 'Tout va bien. Et toi ?'], ['m', 'Bien. ¿Quieres un café?', '', 'Bien. Tu veux un café ?'], ['p', '¡Sí, con mucho gusto!', '', 'Oui, avec plaisir !']],
+      dialogue: [['p', '¡{nom}! ¡Cuánto tiempo!', '', '{nom} ! Ça fait longtemps !'], ['m', '¡Hola! Te he echado de menos. ¿Qué hay de nuevo?', '', 'Salut ! Tu m\'as manqué. Quoi de neuf ?'], ['p', 'Todo bien. ¿Y tú?', '', 'Tout va bien. Et toi ?'], ['m', 'Bien. ¿Quieres un café?', '', 'Bien. Tu veux un café ?'], ['p', '¡Sí, con mucho gusto!', '', 'Oui, avec plaisir !']],
     },
     famille: {
       phrases: [['¡Buen provecho!', '', 'Bon appétit !'], ['Está delicioso.', '', 'C\'est délicieux.'], ['¿Me das agua, por favor?', '', 'Tu me donnes de l\'eau, s\'il te plaît ?'], ['¿Me pasas el pan?', '', 'Tu me passes le pain ?'], ['Estoy llena, gracias.', '', 'J\'ai assez mangé, merci.'], ['Esta es mi madre.', '', 'Voici ma mère.'], ['Este es mi padre.', '', 'Voici mon père.']],
@@ -161,7 +161,7 @@ export const GRAMMAR = {
     ['La négation', 'لَا devant le verbe au présent.', 'لَا أَفْهَمُ', 'Je ne comprends pas.'],
   ],
   wo: [
-    ['Les pronoms', 'man (moi), yow (toi), moom (lui/elle), nun (nous), yeen (vous), ñoom (eux).', 'Man, Nd laa tudd.', 'Moi, je m\'appelle Nd.'],
+    ['Les pronoms', 'man (moi), yow (toi), moom (lui/elle), nun (nous), yeen (vous), ñoom (eux).', 'Man, {nom} laa tudd.', 'Moi, je m\'appelle {nom}.'],
     ['« Maa ngi » : maintenant', 'Maa ngi + verbe = je suis en train de… (nga ngi : tu, mu ngi : il/elle).', 'Maa ngi lekk.', 'Je suis en train de manger.'],
     ['« Dama / Damay »', 'Dama + verbe d\'état (je…), Damay + action habituelle.', 'Dama bëgg ndox. Damay jàng.', 'Je veux de l\'eau. J\'étudie.'],
     ['Poser une question', 'Naka (comment), Fan (où), Kan (qui), Lan (quoi), Ñaata (combien), Ndax (est-ce que).', 'Fan nga dëkk?', 'Où habites-tu ?'],

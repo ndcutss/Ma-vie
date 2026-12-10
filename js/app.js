@@ -1,6 +1,7 @@
 import * as store from './store.js';
 import { ic, esc, initSheet, openSheet, closeSheet, toast, formSheet } from './ui.js';
 import * as sync from './sync.js';
+import * as lock from './lock.js';
 
 // Les 12 espaces de l'app
 export const TABS = [
@@ -155,6 +156,11 @@ function renderSettings(el) {
         <button class="btn gold wide" id="s-son" style="margin-top:12px">Activer la synchro</button>`}
     </section>
     <section class="card">
+      <div class="card-h"><div class="card-t"><span class="ic">${ic('lock')}</span>Code d'ouverture</div><span class="count">${lock.isSet() ? 'activé' : 'désactivé'}</span></div>
+      <p class="muted p">${lock.isSet() ? "L'app demande ton code à chaque ouverture sur cet appareil." : "Demande un code à 4 chiffres à chaque ouverture de l'app. À activer sur l'iPhone et sur l'iPad."}</p>
+      <div class="row2" style="margin-top:12px">${lock.isSet() ? `<button class="btn ghost" id="s-lchg">Changer le code</button><button class="btn ghost" id="s-loff">Retirer</button>` : `<button class="btn gold" id="s-lon" style="grid-column:1/-1">Activer le code</button>`}</div>
+    </section>
+    <section class="card">
       <div class="card-h"><div class="card-t"><span class="ic s">${ic('sport')}</span>Options</div></div>
       <div class="tg"><div><div class="tt">Activer le foot (matchs)</div><div class="de">Désactivé pour l'instant</div></div><div class="sw ${st.footballEnabled ? 'on' : ''}" data-set="footballEnabled"></div></div>
       <div class="tg"><div><div class="tt">Masquer le cycle sur Aujourd'hui</div><div class="de">Pour plus de discrétion</div></div><div class="sw ${st.hideCycleOnToday ? 'on' : ''}" data-set="hideCycleOnToday"></div></div>
@@ -181,6 +187,15 @@ function renderSettings(el) {
     if (!confirm('Remplacer les données de cet appareil par celles du fichier ?')) return;
     try { store.importData(await f.text()); toast('Données importées'); render(); } catch (err) { alert('Import impossible : ' + err.message); }
   });
+  const newPin = async () => {
+    const a = await lock.askPin({ title: 'Choisis ton code', cancel: true }); if (!a) return;
+    const b = await lock.askPin({ title: 'Confirme ton code', cancel: true }); if (!b) return;
+    if (a !== b) { toast('Les deux codes ne sont pas pareils'); return; }
+    await lock.setPin(a); toast('Code activé 🔒'); render();
+  };
+  const lon = el.querySelector('#s-lon'); if (lon) lon.addEventListener('click', newPin);
+  const lchg = el.querySelector('#s-lchg'); if (lchg) lchg.addEventListener('click', async () => { const o = await lock.askPin({ title: 'Ton code actuel', cancel: true }); if (o && await lock.check(o)) newPin(); else if (o) toast('Code incorrect'); });
+  const loff = el.querySelector('#s-loff'); if (loff) loff.addEventListener('click', async () => { const o = await lock.askPin({ title: 'Ton code actuel', cancel: true }); if (o && await lock.check(o)) { lock.clearPin(); toast('Code retiré'); render(); } else if (o) toast('Code incorrect'); });
   const son = el.querySelector('#s-son');
   if (son) son.addEventListener('click', () => formSheet({
     title: 'Activer la synchro', submit: 'Connecter',
@@ -214,6 +229,7 @@ document.addEventListener('click', e => {
 });
 window.addEventListener('hashchange', route);
 initSheet();
+await lock.gate();
 route();
 sync.initSync();
 

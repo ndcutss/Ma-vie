@@ -3,6 +3,9 @@ import { ic, esc, formSheet, openSheet, closeSheet, toast, bar } from '../ui.js'
 import { LANGS, LEVELS, SITS, ROLES, CONTENT, GRAMMAR, VOCAB } from '../data/langs.js';
 
 const KEYS = Object.keys(LANGS);
+// Le prénom n'est pas écrit dans le code public : il vient des Réglages
+const NOM = (S.get().settings.name || 'Sara').trim();
+(function fill(o) { for (const k in o) { if (typeof o[k] === 'string') o[k] = o[k].replace(/\{nom\}/g, NOM); else if (o[k] && typeof o[k] === 'object') fill(o[k]); } })(CONTENT);
 const L = () => S.ensure('langs', () => ({
   cur: 'en', levels: { en: 0, ar: 0, wo: 0, es: 0 }, known: {}, log: {}, custom: {}, cards: {}, gram: {},
 }));

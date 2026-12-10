@@ -168,3 +168,17 @@ select.inp{background-image:linear-gradient(45deg,transparent 50%,var(--muted) 5
 .sec-sante .summary{display:flex;gap:18px;align-items:center}
 .sec-sante [data-tab]{cursor:pointer}
 .wordday .ar.lat{font-family:inherit;font-size:20px;font-weight:600}
+/* Écran de verrouillage */
+body.locked>*:not(.lockscr):not(svg){visibility:hidden}
+body.blur .app,body.blur .side{filter:blur(18px)}
+.lockscr{position:fixed;inset:0;z-index:999;background:radial-gradient(120% 70% at 50% 0%,#17150f,#050506 60%);display:grid;place-items:center;padding:env(safe-area-inset-top) 24px env(safe-area-inset-bottom)}
+.lk-in{width:100%;max-width:320px;text-align:center}
+.lk-logo{font-size:12px;letter-spacing:.3em;text-transform:uppercase;color:var(--gold)}
+.lk-t{font-size:19px;font-weight:600;margin:14px 0 22px}
+.lk-dots{display:flex;justify-content:center;gap:16px;margin-bottom:34px}
+.lk-dots i{width:13px;height:13px;border-radius:50%;border:1.5px solid var(--silver)}
+.lk-dots i.on{background:var(--gold);border-color:var(--gold)}
+.lk-pad{display:grid;grid-template-columns:repeat(3,1fr);gap:16px 22px}
+.lk-pad button{height:72px;border-radius:50%;width:72px;margin:auto;background:rgba(255,255,255,.06);border:1px solid var(--line);color:var(--text);font-size:28px;font-weight:300;font-family:inherit}
+.lk-pad button:active{background:var(--gold-soft)}
+.lk-pad button.lk-s{background:none;border:0;font-size:14px;color:var(--muted)}
