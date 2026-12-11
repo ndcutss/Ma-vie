@@ -1,5 +1,5 @@
 import * as S from '../store.js';
-import { ic, esc, card, formSheet, openSheet, closeSheet, toast, fmtDate, chk } from '../ui.js';
+import { ic, esc, card, formSheet, openSheet, closeSheet, toast, fmtDate, chk, askDelete } from '../ui.js';
 
 export const SECTIONS = [['ecole', 'École'], ['religion', 'Religion'], ['langues', 'Langues'], ['sport', 'Sport'], ['finances', 'Finances'], ['sante', 'Santé'], ['business', 'Business'], ['maison', 'Maison'], ['perso', 'Perso']];
 const secLabel = s => (SECTIONS.find(x => x[0] === s) || [, 'Perso'])[1];
@@ -28,6 +28,8 @@ export function toggleTask(id) {
 }
 
 export function addTask(preset = {}) { editTask(null, preset); }
+// Ouvrir la fiche d'une tâche depuis un autre écran (ex. Aujourd'hui).
+export function editTaskFrom(id, after) { rerenderFn = after; editTask(id); }
 
 function editTask(id, preset = {}) {
   const t = id ? tasks().find(x => x.id === id) : { title: '', section: 'perso', date: S.today(), time: '', duration: '', priority: 'm', repeat: 'none', remind: 'none', ...preset };
@@ -95,7 +97,7 @@ function taskMenu(id) {
           if (!t.focus && focusCount >= 3) { toast('Tu as déjà 3 priorités aujourd\'hui'); return; }
           S.update(s => { const x = s.tasks.find(k => k.id === id); x.focus = !x.focus; if (x.focus) x.date = S.today(); }); rerenderFn();
         }
-        if (a === 'del' && confirm('Supprimer cette tâche ?')) { S.update(s => s.tasks = s.tasks.filter(k => k.id !== id)); rerenderFn(); toast('Tâche supprimée'); }
+        if (a === 'del') askDelete(t.title, () => { S.update(s => s.tasks = s.tasks.filter(k => k.id !== id)); rerenderFn(); toast('Tâche supprimée'); });
       }, 250);
     })));
 }
@@ -162,7 +164,7 @@ export function bindTaskRows(root, after) {
       const a = b.dataset.act;
       if (a === 'edit') editTask(id);
       if (a === 'move') moveTask(id);
-      if (a === 'del' && confirm('Supprimer cette tâche ?')) { S.update(s => s.tasks = s.tasks.filter(k => k.id !== id)); (after || rerenderFn)(); toast('Tâche supprimée'); }
+      if (a === 'del') askDelete(tasks().find(x => x.id === id)?.title, () => { S.update(s => s.tasks = s.tasks.filter(k => k.id !== id)); (after || rerenderFn)(); toast('Tâche supprimée'); });
     }));
   });
 }

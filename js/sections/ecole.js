@@ -207,7 +207,7 @@ function rechPane() {
     </section>
     ${nextInt ? `<section class="card">
       <div class="card-h"><div class="card-t"><span class="ic s">${ic('user')}</span>Préparer l'entretien · ${esc(nextInt.company)}</div><span class="count">${nextInt.next ? fmtDate(nextInt.next, { weekday: 'short' }) + (nextInt.nextTime ? ' ' + nextInt.nextTime : '') : ''}</span></div>
-      ${nextInt.prep.map((p, i) => `<div class="it" data-prep="${nextInt.id}:${i}">${chk(p.d)}<div class="tx"><div class="tt" style="${p.d ? 'opacity:.5;text-decoration:line-through' : ''}">${esc(p.t)}</div></div></div>`).join('')}
+      ${nextInt.prep.map((p, i) => `<div class="it" data-prep="${nextInt.id}:${i}">${chk(p.d)}<div class="tx"><div class="tt" style="${p.d ? 'opacity:.5;text-decoration:line-through' : ''}">${esc(p.t)}</div></div><span class="xbtn" data-prepedit="${nextInt.id}:${i}">${ic('edit')}</span></div>`).join('')}
       <div class="more-l" data-prepadd="${nextInt.id}">+ Ajouter un point</div>
     </section>` : ''}
     <section class="card">
@@ -291,6 +291,9 @@ export default {
     $('[data-adddoc]', () => editDoc(null));
     $('[data-doc]', e => editDoc(e.currentTarget.dataset.doc));
     $('[data-wgoal]', () => formSheet({ title: 'Objectif de la semaine', fields: [{ name: 'g', label: 'Candidatures par semaine', type: 'number', value: SC().weekGoal }], onSubmit: d => { S.update(s => s.school.weekGoal = Math.max(1, +d.g || 5)); again(); } }));
+    $('[data-prepedit]', e => { e.stopPropagation(); const [id, i] = e.currentTarget.dataset.prepedit.split(':'); const p = SC().apps.find(x => x.id === id).prep[i];
+      formSheet({ title: 'Modifier', fields: [{ name: 't', label: 'À préparer', value: p.t }], onSubmit: d => { if (!d.t.trim()) return false; S.update(s => s.school.apps.find(x => x.id === id).prep[i].t = d.t.trim()); again(); },
+        onDelete: () => { S.update(s => s.school.apps.find(x => x.id === id).prep.splice(+i, 1)); again(); } }); });
     $('[data-prep]', e => { const [id, i] = e.currentTarget.dataset.prep.split(':'); S.update(s => { const p = s.school.apps.find(x => x.id === id).prep[i]; p.d = !p.d; }); again(); });
     $('[data-prepadd]', e => { const id = e.currentTarget.dataset.prepadd; formSheet({ title: 'Préparer l\'entretien', fields: [{ name: 't', placeholder: 'Ex. : Relire mon CV' }], onSubmit: d => { if (!d.t.trim()) return false; S.update(s => s.school.apps.find(x => x.id === id).prep.push({ t: d.t.trim(), d: false })); again(); } }); });
     $('[data-comp]', e => { curComp = +e.currentTarget.dataset.comp; again(); setTimeout(() => el.querySelector('#compcard')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 30); });

@@ -159,7 +159,7 @@ function editExp(l, id, sit) {
   formSheet({ title: id ? 'Modifier' : `Nouvelle expression · ${LANGS[l].name}`, fields: [
     { name: 't', label: LANGS[l].name, value: x.t }, ...(isAr(l) ? [{ name: 'tr', label: 'Translittération', value: x.tr }] : []), { name: 'fr', label: 'Français', value: x.fr }],
     onSubmit: d => { if (!d.t.trim() || !d.fr.trim()) { toast('Remplis les deux champs'); return false; }
-      S.update(s => { const a = s.langs.custom[l] = s.langs.custom[l] || []; if (id) Object.assign(a.find(c => c.id === id), d); else a.push({ id: S.uid(), sit: sit || '', tr: '', ...d }); }); toast('Ajoutée à tes flashcards'); again(); },
+      S.update(s => { const a = s.langs.custom[l] = s.langs.custom[l] || []; if (id) Object.assign(a.find(c => c.id === id), d); else a.push({ id: S.uid(), sit: sit || '', tr: '', ...d }); }); toast(id ? 'Expression modifiée' : 'Ajoutée à tes flashcards'); again(); },
     onDelete: id ? () => { S.update(s => s.langs.custom[l] = s.langs.custom[l].filter(c => c.id !== id)); again(); } : null });
 }
 

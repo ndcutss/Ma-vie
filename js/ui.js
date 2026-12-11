@@ -74,7 +74,9 @@ export function closeSheet() { document.body.classList.remove('sheet-open'); }
 
 // ---------- Formulaires ----------
 // fields: [{name,label,type:'text'|'textarea'|'date'|'time'|'number'|'chips'|'select', options:[[value,label]], value, placeholder, half}]
-export function formSheet({ title, fields, submit = 'Enregistrer', onSubmit, onDelete }) {
+export function formSheet(opts) {
+  const { title, fields, submit = 'Enregistrer', onSubmit, onDelete } = opts;
+  const delLabel = opts.delLabel ?? fields.find(f => ['title', 'name', 'label', 'what', 'client', 't', 'fr', 'text'].includes(f.name) && f.value)?.value;
   const f = fields.map(fd => {
     const v = fd.value ?? '';
     let input;
@@ -89,7 +91,7 @@ export function formSheet({ title, fields, submit = 'Enregistrer', onSubmit, onD
     <div class="fh"><span data-close>Annuler</span><b>${esc(title)}</b><span class="save gold-t">OK</span></div>
     <form class="form">${f}
       <button class="btn gold wide" type="submit">${esc(submit)}</button>
-      ${onDelete ? `<button class="btn danger wide" type="button" data-del>Supprimer</button>` : ''}
+      ${onDelete ? `<button class="btn danger wide" type="button" data-del>${ic('trash')} Supprimer</button>` : ''}
     </form>`, el => {
     const form = el.querySelector('form');
     el.querySelectorAll('.chips').forEach(c => c.addEventListener('click', e => {
@@ -107,10 +109,35 @@ export function formSheet({ title, fields, submit = 'Enregistrer', onSubmit, onD
     form.addEventListener('submit', doSubmit);
     el.querySelector('.save').addEventListener('click', doSubmit);
     const del = el.querySelector('[data-del]');
-    if (del) del.addEventListener('click', () => { if (confirm('Supprimer définitivement ?')) { onDelete(); closeSheet(); } });
+    if (del) del.addEventListener('click', () => askDelete(delLabel ? String(delLabel).slice(0, 60) : '', () => { onDelete(); toast('Supprimé'); }, () => formSheet(opts)));
     const first = form.querySelector('input[type=text],textarea');
     if (first && !first.value) setTimeout(() => first.focus(), 350);
   });
+}
+
+// ---------- Confirmation avant de supprimer ----------
+// onNo : rouvrir la fiche précédente (sinon on ferme simplement).
+export function askDelete(what, onYes, onNo) {
+  openSheet(`
+    <div class="confirm">
+      <div class="cf-ic">${ic('trash')}</div>
+      <div class="cf-t">Supprimer ${what ? `« ${esc(what)} »` : 'cet élément'} ?</div>
+      <div class="cf-d">Cette action est définitive.</div>
+      <button class="btn danger-full wide" data-yes>Oui, supprimer</button>
+      <button class="btn ghost wide" data-no>Non, garder</button>
+    </div>`, el => {
+    el.querySelector('[data-yes]').addEventListener('click', () => { closeSheet(); onYes(); });
+    el.querySelector('[data-no]').addEventListener('click', () => { if (onNo) onNo(); else closeSheet(); });
+  });
+}
+
+// ---------- Liste « Tout voir » pour retrouver et corriger une ancienne saisie ----------
+// rows: [{ id, t (titre), m (détail), r (à droite) }] ; onPick(id) ouvre la fiche de modification.
+export function historySheet(title, rows, onPick, emptyTxt = 'Rien pour le moment.') {
+  openSheet(`<div class="fh"><span data-close>Fermer</span><b>${esc(title)}</b><span></span></div>
+    <div class="edhint" style="margin:0 0 10px">${ic('edit')} Touche une ligne pour la modifier ou la supprimer</div>
+    ${rows.map(x => `<div class="sitem hrow" data-hid="${esc(x.id)}"><div class="tx"><div class="tt">${esc(x.t)}</div>${x.m ? `<div class="mt">${esc(x.m)}</div>` : ''}</div>${x.r ? `<span class="hr-r">${esc(x.r)}</span>` : ''}<span class="xbtn">${ic('edit')}</span></div>`).join('') || `<div class="empty small">${esc(emptyTxt)}</div>`}`,
+    el => el.querySelectorAll('[data-hid]').forEach(b => b.addEventListener('click', () => { closeSheet(); setTimeout(() => onPick(b.dataset.hid), 260); })));
 }
 
 // ---------- Toast ----------

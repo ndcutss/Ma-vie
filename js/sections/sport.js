@@ -1,5 +1,5 @@
 import * as S from '../store.js';
-import { ic, esc, formSheet, toast, fmtDate, bar, lineChart } from '../ui.js';
+import { ic, esc, formSheet, toast, fmtDate, bar, lineChart, historySheet } from '../ui.js';
 
 const TYPES = [['course', 'Course'], ['muscu', 'Muscu'], ['marche', 'Marche'], ['natation', 'Natation'], ['velo', 'Vélo'], ['autre', 'Autre']];
 const tLabel = k => (TYPES.find(t => t[0] === k) || [, k === 'foot' ? 'Foot' : 'Autre'])[1];
@@ -56,23 +56,27 @@ function editSession(id, preset = {}) {
     onDelete: id ? () => { S.update(st => st.sport.sessions = st.sport.sessions.filter(x => x.id !== id)); again(); } : null,
   });
 }
-function addMeasure() {
-  const last = SP().body.at(-1) || {};
+function addMeasure(id = null) {
+  const last = SP().body.at(-1) || {}, m = id ? SP().body.find(x => x.id === id) : null;
+  if (id && !m) return;
+  const v0 = k => m ? (m[k] ?? '') : '';
   formSheet({
-    title: 'Nouvelle mesure', submit: 'Enregistrer la mesure',
+    title: id ? 'Modifier la mesure' : 'Nouvelle mesure', submit: 'Enregistrer la mesure',
+    delLabel: m ? 'la mesure du ' + fmtDate(m.date, { day: 'numeric', month: 'long' }) : '',
+    onDelete: id ? () => { S.update(st => st.sport.body = st.sport.body.filter(x => x.id !== id)); again(); } : null,
     fields: [
-      { name: 'date', label: 'Date', type: 'date', value: S.today() },
-      { name: 'weight', label: 'Poids (kg)', type: 'number', value: '', placeholder: last.weight ? String(last.weight) : '', half: true },
-      { name: 'height', label: 'Taille (cm)', type: 'number', value: last.height || '', half: true },
-      { name: 'fat', label: 'Masse grasse (%)', type: 'number', value: '', placeholder: last.fat ? String(last.fat) : '', half: true },
-      { name: 'muscle', label: 'Masse musculaire (%)', type: 'number', value: '', placeholder: last.muscle ? String(last.muscle) : '', half: true },
+      { name: 'date', label: 'Date', type: 'date', value: m ? m.date : S.today() },
+      { name: 'weight', label: 'Poids (kg)', type: 'number', value: v0('weight'), placeholder: last.weight ? String(last.weight) : '', half: true },
+      { name: 'height', label: 'Taille (cm)', type: 'number', value: m ? v0('height') : (last.height || ''), half: true },
+      { name: 'fat', label: 'Masse grasse (%)', type: 'number', value: v0('fat'), placeholder: last.fat ? String(last.fat) : '', half: true },
+      { name: 'muscle', label: 'Masse musculaire (%)', type: 'number', value: v0('muscle'), placeholder: last.muscle ? String(last.muscle) : '', half: true },
       { name: 'targetWeight', label: 'Objectif de poids (kg, optionnel)', type: 'number', value: SP().targetWeight },
     ],
     onSubmit: d => {
       const n = k => d[k] === '' ? null : +String(d[k]).replace(',', '.');
       if ([n('weight'), n('fat'), n('muscle'), n('height')].every(v => v == null)) { toast('Indique au moins une valeur'); return false; }
-      S.update(st => { st.sport.body.push({ id: S.uid(), date: d.date, weight: n('weight'), height: n('height'), fat: n('fat'), muscle: n('muscle') }); st.sport.body.sort((a, b) => a.date.localeCompare(b.date)); st.sport.targetWeight = d.targetWeight; });
-      toast('Mesure enregistrée'); again();
+      S.update(st => { const v = { date: d.date || S.today(), weight: n('weight'), height: n('height'), fat: n('fat'), muscle: n('muscle') }; if (id) Object.assign(st.sport.body.find(x => x.id === id), v); else st.sport.body.push({ id: S.uid(), ...v }); st.sport.body.sort((a, b) => a.date.localeCompare(b.date)); st.sport.targetWeight = d.targetWeight; });
+      toast(id ? 'Mesure modifiée' : 'Mesure enregistrée'); again();
     },
   });
 }
@@ -165,6 +169,7 @@ export default {
         </div>
         ${lineChart(series, { fmt: v => fr1(v) + (bodyTab === 'weight' ? ' kg' : ' %') })}
         <div class="btabs">${[['weight', 'Poids'], ['fat', 'Graisse'], ['muscle', 'Muscle']].map(([k, l]) => `<span class="${bodyTab === k ? 'on' : ''}" data-bt="${k}">${l}</span>`).join('')}</div>
+        ${sp.body.length ? `<div class="edhint link" data-allm>${ic('edit')} Voir, modifier ou supprimer mes mesures (${sp.body.length})</div>` : ''}
         <div class="pl" style="margin-top:8px"><span>${B.length ? 'Dernière mesure : ' + fmtDate(B.at(-1).date) : 'Aucune mesure pour l\'instant'}</span><span>${sp.targetWeight ? 'Objectif : ' + sp.targetWeight + ' kg' : ''}</span></div>
       </section>
       <section class="card">
@@ -175,13 +180,16 @@ export default {
         <div class="card-h"><div class="card-t"><span class="ic s">${ic('cal')}</span>Historique</div><span class="link" data-addsess>+ Séance</span></div>
         <div class="filters">${[['all', 'Tout'], ...TYPES.slice(0, 3)].map(([k, l]) => `<span class="${filter === k ? 'on' : ''}" data-flt="${k}">${l}</span>`).join('')}</div>
         ${hist.map(s => `<div class="se" data-sess="${s.id}"><div class="ic2">${ic(icn(s.type))}</div><div class="tx"><div class="hd"><div class="tt">${esc(s.title || tLabel(s.type))}${s.distance ? ' ' + fr1(s.distance) + ' km' : ''}</div><div class="dt">${fmtDate(s.date)}</div></div><div class="mt"><span class="pill">${mm(s.duration)}</span>${s.record ? '<span class="pill g">Record</span>' : ''}${s.score ? `<span class="pill">Note ${s.score}/10</span>` : ''}</div>${s.comment ? `<div class="cm">${esc(s.comment)}</div>` : ''}</div></div>`).join('') || '<div class="empty small">Aucune séance enregistrée.</div>'}
+        ${sp.sessions.length ? `<div class="edhint link" data-allsess>${ic('edit')} Toutes mes séances (${sp.sessions.length}) · modifier ou supprimer</div>` : ''}
         ${S.get().settings.footballEnabled ? '' : '<div class="muted small" style="margin-top:10px">Foot désactivé · réactivable dans Réglages</div>'}
       </section>`;
     const $ = (s, f) => el.querySelectorAll(s).forEach(b => b.addEventListener('click', f));
     $('[data-plan]', () => editSession(null, { done: false, date: S.addDays(td, 1), score: '' }));
     $('[data-did]', e => { e.stopPropagation(); const id = e.currentTarget.dataset.did; S.update(st => { const s = st.sport.sessions.find(x => x.id === id); s.done = true; s.date = td; }); toast('Bravo 💪 Note ta séance'); editSession(id); again(); });
     $('[data-sess]', e => editSession(e.currentTarget.dataset.sess));
-    $('[data-measure]', addMeasure);
+    $('[data-measure]', () => addMeasure());
+    $('[data-allm]', () => historySheet('Mes mesures', [...SP().body].reverse().map(m => ({ id: m.id, t: fmtDate(m.date, { day: 'numeric', month: 'long', year: 'numeric' }), m: [m.weight != null ? fr1(m.weight) + ' kg' : '', m.height != null ? m.height + ' cm' : '', m.fat != null ? 'graisse ' + fr1(m.fat) + ' %' : '', m.muscle != null ? 'muscle ' + fr1(m.muscle) + ' %' : ''].filter(Boolean).join(' · ') })), addMeasure, 'Aucune mesure pour le moment.'));
+    $('[data-allsess]', () => historySheet('Toutes mes séances', [...SP().sessions].sort((a, b) => b.date.localeCompare(a.date)).map(s => ({ id: s.id, t: s.title || tLabel(s.type), m: fmtDate(s.date) + ' · ' + mm(s.duration) + (s.distance ? ' · ' + fr1(s.distance) + ' km' : ''), r: s.done === false ? 'Prévue' : '' })), editSession, 'Aucune séance.'));
     $('[data-bt]', e => { bodyTab = e.currentTarget.dataset.bt; again(); });
     $('[data-addgoal]', () => editGoal(null));
     $('[data-goal]', e => editGoal(e.currentTarget.dataset.goal));

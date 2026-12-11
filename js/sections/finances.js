@@ -1,5 +1,5 @@
 import * as S from '../store.js';
-import { ic, esc, formSheet, openSheet, closeSheet, toast, fmtDate, fmtMoney, bar } from '../ui.js';
+import { ic, esc, formSheet, openSheet, closeSheet, toast, fmtDate, fmtMoney, bar, askDelete } from '../ui.js';
 
 const KIND = { need: 'Besoins', want: 'Envies', save: 'Épargne et dons' };
 const F = () => S.ensure('finances', () => ({
@@ -87,11 +87,13 @@ function editCats() {
   const f = F();
   openSheet(`<div class="fh"><span data-close>Annuler</span><b>Budgets du mois</b><span class="save gold-t" data-csave>OK</span></div>
     <p class="muted p" style="margin-bottom:10px">Montant prévu par mois pour chaque catégorie.</p>
-    ${f.cats.map(c => `<div class="fld" style="display:flex;align-items:center;gap:10px;margin-bottom:8px"><input class="inp" data-cn="${c.id}" value="${esc(c.name)}" style="flex:1"><input class="inp" data-cb="${c.id}" type="number" inputmode="decimal" value="${c.budget}" style="width:92px"><select class="inp" data-ck="${c.id}" style="width:104px">${Object.entries(KIND).map(([k, l]) => `<option value="${k}" ${c.kind === k ? 'selected' : ''}>${l.split(' ')[0]}</option>`).join('')}</select></div>`).join('')}
+    ${f.cats.map(c => `<div class="fld" style="display:flex;align-items:center;gap:6px;margin-bottom:8px"><input class="inp" data-cn="${c.id}" value="${esc(c.name)}" style="flex:1"><input class="inp" data-cb="${c.id}" type="number" inputmode="decimal" value="${c.budget}" style="width:74px"><select class="inp" data-ck="${c.id}" style="width:96px">${Object.entries(KIND).map(([k, l]) => `<option value="${k}" ${c.kind === k ? 'selected' : ''}>${l.split(' ')[0]}</option>`).join('')}</select>${c.id !== 'autres' ? `<span class="xbtn" data-cdel="${c.id}">${ic('trash')}</span>` : '<span class="xbtn"></span>'}</div>`).join('')}
     <button class="btn ghost wide" data-cadd>+ Catégorie</button>
     <button class="btn gold wide" data-csave style="margin-top:10px">Enregistrer</button>`, el => {
     const save = () => { S.update(st => st.finances.cats.forEach(c => { c.name = el.querySelector(`[data-cn="${c.id}"]`).value.trim() || c.name; c.budget = +el.querySelector(`[data-cb="${c.id}"]`).value || 0; c.kind = el.querySelector(`[data-ck="${c.id}"]`).value; })); closeSheet(); again(); };
     el.querySelectorAll('[data-csave]').forEach(b => b.addEventListener('click', save));
+    el.querySelectorAll('[data-cdel]').forEach(b => b.addEventListener('click', () => { const id = b.dataset.cdel, c = F().cats.find(x => x.id === id), n = F().ops.filter(o => o.cat === id).length;
+      askDelete('la catégorie ' + c.name, () => { S.update(st => { st.finances.cats = st.finances.cats.filter(x => x.id !== id); st.finances.ops.forEach(o => { if (o.cat === id) o.cat = 'autres'; }); }); toast(n ? `Catégorie supprimée · ${n} opération${n > 1 ? 's' : ''} rangée${n > 1 ? 's' : ''} dans Autres` : 'Catégorie supprimée'); again(); setTimeout(editCats, 300); }, editCats); }));
     el.querySelector('[data-cadd]').addEventListener('click', () => { S.update(st => st.finances.cats.push({ id: S.uid(), name: 'Nouvelle catégorie', budget: 0, kind: 'want' })); editCats(); });
   });
 }
@@ -155,7 +157,7 @@ export default {
         ${tot ? `<div class="r532"><i style="width:${P(nd)}%;background:var(--silver)"></i><i style="width:${P(wt)}%;background:#8d8b87"></i><i style="width:${P(sv)}%;background:var(--gold)"></i></div>
         <div class="leg"><div><b>${P(nd)} %</b>Besoins · cible 50</div><div><b>${P(wt)} %</b>Envies · cible 30</div><div><b style="color:var(--gold)">${P(sv)} %</b>Épargne et dons · cible 20</div></div>` : '<div class="muted small">Ajoute tes dépenses pour voir ta répartition.</div>'}
         <div class="fl" style="margin-top:16px;display:flex;justify-content:space-between"><span>Liste d'envies · 48 h de réflexion</span><span class="link" data-wish>+ Envie</span></div>
-        ${wishes.map(w => `<div class="wish"><div class="tx"><div class="tt">${esc(w.title)}</div><div class="mt">${w.h < 48 ? `Ajoutée ${w.h < 24 ? "aujourd'hui" : 'hier'} · encore ${Math.ceil(48 - w.h)} h à attendre` : `Délai passé · tu l'achètes, ou tu renonces ? <span class="link" data-buy="${w.id}">Acheter</span> · <span class="link" data-drop="${w.id}">Renoncer</span>`}</div></div><span class="am">${eur(w.amount)}</span></div>`).join('') || '<div class="muted small">Une envie d\'achat ? Note-la ici et attends 48 h avant de décider.</div>'}
+        ${wishes.map(w => `<div class="wish" data-wedit="${w.id}"><div class="tx"><div class="tt">${esc(w.title)}</div><div class="mt">${w.h < 48 ? `Ajoutée ${w.h < 24 ? "aujourd'hui" : 'hier'} · encore ${Math.ceil(48 - w.h)} h à attendre` : `Délai passé · tu l'achètes, ou tu renonces ? <span class="link" data-buy="${w.id}">Acheter</span> · <span class="link" data-drop="${w.id}">Renoncer</span>`}</div></div><span class="am">${eur(w.amount)}</span></div>`).join('') || '<div class="muted small">Une envie d\'achat ? Note-la ici et attends 48 h avant de décider.</div>'}
       </section>
       <section class="card">
         <div class="card-h"><div class="card-t"><span class="ic s">${ic('chart')}</span>Budget par catégorie</div><span class="link" data-cats>Modifier</span></div>
@@ -189,11 +191,16 @@ export default {
     $('[data-subadd]', () => editSub(null));
     $('[data-sub]', e => editSub(e.currentTarget.dataset.sub));
     $('[data-wish]', () => addWish());
+    $('[data-wedit]', e => { if (e.target.closest('[data-buy],[data-drop]')) return; addWish(e.currentTarget.dataset.wedit); });
     $('[data-buy]', e => { const w = F().wishes.find(x => x.id === e.currentTarget.dataset.buy); S.update(st => { st.finances.wishes = st.finances.wishes.filter(x => x.id !== w.id); st.finances.ops.push({ id: S.uid(), type: 'dep', amount: +w.amount, cat: 'shopping', label: w.title, date: S.today() }); }); toast('Achat ajouté aux dépenses'); again(); });
     $('[data-drop]', e => { const w = F().wishes.find(x => x.id === e.currentTarget.dataset.drop); S.update(st => st.finances.wishes = st.finances.wishes.filter(x => x.id !== w.id)); toast(`${eur(w.amount)} économisés 👏`); again(); });
   },
 };
-function addWish() {
-  formSheet({ title: 'Nouvelle envie', submit: 'Attendre 48 h', fields: [{ name: 'title', label: 'Quoi ?', placeholder: 'Ex. : Baskets' }, { name: 'amount', label: 'Prix (€)', type: 'number' }],
-    onSubmit: d => { if (!d.title.trim() || !+d.amount) return false; S.update(st => st.finances.wishes.push({ id: S.uid(), title: d.title.trim(), amount: +String(d.amount).replace(',', '.'), added: new Date().toISOString() })); toast('On en reparle dans 48 h ⏳'); again(); } });
+function addWish(id = null) {
+  const w = id ? F().wishes.find(x => x.id === id) : null;
+  formSheet({ title: id ? 'Modifier l\'envie' : 'Nouvelle envie', submit: id ? 'Enregistrer' : 'Attendre 48 h', fields: [{ name: 'title', label: 'Quoi ?', placeholder: 'Ex. : Baskets', value: w?.title || '' }, { name: 'amount', label: 'Prix (€)', type: 'number', value: w?.amount ?? '' }],
+    onSubmit: d => { const a = +String(d.amount).replace(',', '.'); if (!d.title.trim() || !a) return false;
+      S.update(st => { if (id) Object.assign(st.finances.wishes.find(x => x.id === id), { title: d.title.trim(), amount: a }); else st.finances.wishes.push({ id: S.uid(), title: d.title.trim(), amount: a, added: new Date().toISOString() }); });
+      toast(id ? 'Envie modifiée' : 'On en reparle dans 48 h ⏳'); again(); },
+    onDelete: id ? () => { S.update(st => st.finances.wishes = st.finances.wishes.filter(x => x.id !== id)); again(); } : null });
 }

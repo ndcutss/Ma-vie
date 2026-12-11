@@ -1,7 +1,8 @@
 import * as S from '../store.js';
 import { ic, esc, fmtDate, chk, toast } from '../ui.js';
 import { prayersHTML, bindPrayers, prayersOn, isPaused, prayerStreak, PRAYERS } from './religion.js';
-import { tasksFor, overdue, toggleTask } from './planning.js';
+import { tasksFor, overdue, toggleTask, editTaskFrom } from './planning.js';
+import { addAppointment } from './maison.js';
 import { habits, habitDone, habitsStripHTML, bindHabits } from './objectifs.js';
 
 const SEC = { ecole: 'École', religion: 'Religion', langues: 'Langues', sport: 'Sport', finances: 'Finances', sante: 'Santé', business: 'Business', maison: 'Maison', perso: 'Perso' };
@@ -91,7 +92,7 @@ export default {
 
       <section class="card">
         <div class="card-h"><div class="card-t"><span class="ic">${ic('cal')}</span>Rendez-vous</div><span class="link" data-go="maison">Agenda ›</span></div>
-        ${appts.slice(0, 3).map((a, i) => `<div class="rdv" data-go="maison"><div class="h"><b>${a.time || '–'}</b><small>${rdvLabel(a)}</small></div><div class="bar ${i % 2 ? 's' : ''}"></div><div><div class="tt">${esc(a.title)}</div><div class="pl">${esc([SEC[a.section] || 'Maison / Admin', a.place].filter(Boolean).join(' · '))}</div></div></div>`).join('')
+        ${appts.slice(0, 3).map((a, i) => `<div class="rdv" data-rdvx="${a.id}"><div class="h"><b>${a.time || '–'}</b><small>${rdvLabel(a)}</small></div><div class="bar ${i % 2 ? 's' : ''}"></div><div><div class="tt">${esc(a.title)}</div><div class="pl">${esc([SEC[a.section] || 'Maison / Admin', a.place].filter(Boolean).join(' · '))}</div></div></div>`).join('')
           || `<div class="empty small">Aucun rendez-vous à venir.</div>`}
       </section>
       <div id="cyclemini"></div>`;
@@ -101,9 +102,10 @@ export default {
 
     bindPrayers(el, again);
     bindHabits(el, again);
+    el.querySelectorAll('[data-rdvx]').forEach(r => r.addEventListener('click', () => addAppointment({}, r.dataset.rdvx)));
     el.querySelectorAll('[data-t]').forEach(r => r.addEventListener('click', e => {
       if (e.target.closest('.chk')) { toggleTask(r.dataset.t); if (S.get().tasks.find(x => x.id === r.dataset.t)?.done) toast('Bien joué ✓'); again(); }
-      else ctx.go('planning');
+      else editTaskFrom(r.dataset.t, again);
     }));
 
     // Blocs des autres sections

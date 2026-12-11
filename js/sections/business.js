@@ -1,5 +1,5 @@
 import * as S from '../store.js';
-import { ic, esc, formSheet, openSheet, closeSheet, toast, fmtDate, fmtMoney } from '../ui.js';
+import { ic, esc, formSheet, openSheet, closeSheet, toast, fmtDate, fmtMoney, askDelete, historySheet } from '../ui.js';
 import { ensureFinances } from './finances.js';
 
 const NETS = [['IG', 'Instagram'], ['TT', 'TikTok'], ['SC', 'Snapchat'], ['FB', 'Facebook'], ['YT', 'YouTube']];
@@ -62,9 +62,12 @@ function editClient(id) {
 function stepsSheet() {
   const b = B();
   openSheet(`<div class="fh"><span data-close>Fermer</span><b>Étapes de ${esc(b.name)}</b><span></span></div>
-    ${b.steps.map((s, i) => `<div class="sitem" data-st="${s.id}"><span class="num" style="${s.done ? 'background:var(--gold);color:#1a1408' : ''}">${s.done ? '✓' : i + 1}</span><div class="tx"><div class="tt" style="${s.done ? 'opacity:.55;text-decoration:line-through' : ''}">${esc(s.t)}</div></div><span class="muted" data-stdel="${s.id}">✕</span></div>`).join('')}
+    ${b.steps.map((s, i) => `<div class="sitem" data-st="${s.id}"><span class="num" style="${s.done ? 'background:var(--gold);color:#1a1408' : ''}">${s.done ? '✓' : i + 1}</span><div class="tx"><div class="tt" style="${s.done ? 'opacity:.55;text-decoration:line-through' : ''}">${esc(s.t)}</div></div><span class="xbtn" data-stedit="${s.id}">${ic('edit')}</span><span class="xbtn" data-stdel="${s.id}">${ic('trash')}</span></div>`).join('')}
     <div class="form" style="margin-top:10px"><input class="inp" id="newst" placeholder="Nouvelle étape…"><button class="btn gold wide" id="addst" style="margin-top:8px">Ajouter l'étape</button></div>`, el => {
-    el.querySelectorAll('[data-st]').forEach(r => r.addEventListener('click', e => { const id = r.dataset.st; if (e.target.closest('[data-stdel]')) { if (confirm('Supprimer cette étape ?')) S.update(st => st.business.steps = st.business.steps.filter(x => x.id !== id)); } else S.update(st => { const x = st.business.steps.find(k => k.id === id); x.done = !x.done; }); again(); stepsSheet(); }));
+    el.querySelectorAll('[data-st]').forEach(r => r.addEventListener('click', e => { const id = r.dataset.st; const stp = B().steps.find(k => k.id === id);
+      if (e.target.closest('[data-stdel]')) { askDelete(stp.t, () => { S.update(st => st.business.steps = st.business.steps.filter(x => x.id !== id)); again(); stepsSheet(); }, stepsSheet); return; }
+      if (e.target.closest('[data-stedit]')) { formSheet({ title: 'Modifier l\'étape', fields: [{ name: 't', label: 'Étape', value: stp.t }], onSubmit: d => { if (!d.t.trim()) return false; S.update(st => st.business.steps.find(k => k.id === id).t = d.t.trim()); again(); setTimeout(stepsSheet, 260); }, onDelete: () => { S.update(st => st.business.steps = st.business.steps.filter(x => x.id !== id)); again(); }, delLabel: stp.t }); return; }
+      S.update(st => { const x = st.business.steps.find(k => k.id === id); x.done = !x.done; }); again(); stepsSheet(); }));
     el.querySelector('#addst').addEventListener('click', () => { const v = el.querySelector('#newst').value.trim(); if (!v) return; S.update(st => st.business.steps.push({ id: S.uid(), t: v, done: false })); again(); stepsSheet(); });
   });
 }
@@ -125,7 +128,7 @@ export default {
           <div class="sc" data-fol><div class="nm">Abonnés</div><b>${fol ? fol.n : '–'}</b><small>${fol && folPrev ? `${fol.n - folPrev.n >= 0 ? '+' : ''}${fol.n - folPrev.n} ce mois` : 'toucher pour noter'}</small></div>
         </div>
         <div class="cal7">${Array.from({ length: 7 }, (_, i) => { const d = S.addDays(mon, i), ps = b.posts.filter(p => p.date === d); return `<div data-cday="${d}">${['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'][i]}${ps.length ? ps.slice(0, 2).map(p => `<span class="${p.done ? 'p' : 'pl'} ${d === td ? 't' : ''}" data-post="${p.id}">${p.net}</span>`).join('') : '<span>—</span>'}</div>`; }).join('')}</div>
-        <div class="mini2">Plein : publié · pointillés : prévu${pstreak ? ` · série : ${pstreak} semaine${pstreak > 1 ? 's' : ''} avec au moins 3 posts` : ''}</div>
+        <div class="mini2"><span class="link gold-t" data-allposts>Tous mes posts ›</span> · Plein : publié · pointillés : prévu${pstreak ? ` · série : ${pstreak} semaine${pstreak > 1 ? 's' : ''} avec au moins 3 posts` : ''}</div>
       </section>
       <section class="card" id="prospects">
         <div class="card-h"><div class="card-t"><span class="ic">${ic('user')}</span>Recherche de clients</div><span class="link" data-addpros>+ Prospect</span></div>
@@ -135,7 +138,7 @@ export default {
           <div class="fu"><span class="lb">Intéressés</span><div class="br"><i style="width:${Math.max(8, int / mx * 100)}%">${int}</i></div></div>
           <div class="fu g"><span class="lb">Devenus clients</span><div class="br"><i style="width:${Math.max(8, cl / mx * 100)}%">${cl}</i></div></div>
         </div>
-        <div style="margin-top:12px">${P.filter(p => !['client', 'perdu'].includes(p.status)).sort((a, c) => a.date.localeCompare(c.date)).map(p => { const late = S.daysBetween(p.date, td) >= 5 && p.status !== 'repondu'; const s = late ? ['', 'À relancer', 'p'] : PST.find(x => x[0] === p.status); return `<div class="prs" data-pros="${p.id}"><div class="tx"><div class="tt">${esc(p.name)}</div><div class="mt">${esc(PST.find(x => x[0] === p.status)[1])} ${p.via ? 'via ' + esc(p.via) : ''} le ${fmtDate(p.date, { day: 'numeric', month: 'short' })}${p.note ? ' · ' + esc(p.note) : ''}</div></div><span class="st ${s[2]}">${s[1]}</span></div>`; }).join('') || '<div class="muted small">Ajoute les personnes que tu contactes pour suivre tes relances.</div>'}</div>
+        <div style="margin-top:12px">${P.filter(p => !['client', 'perdu'].includes(p.status)).sort((a, c) => a.date.localeCompare(c.date)).map(p => { const late = S.daysBetween(p.date, td) >= 5 && p.status !== 'repondu'; const s = late ? ['', 'À relancer', 'p'] : PST.find(x => x[0] === p.status); return `<div class="prs" data-pros="${p.id}"><div class="tx"><div class="tt">${esc(p.name)}</div><div class="mt">${esc(PST.find(x => x[0] === p.status)[1])} ${p.via ? 'via ' + esc(p.via) : ''} le ${fmtDate(p.date, { day: 'numeric', month: 'short' })}${p.note ? ' · ' + esc(p.note) : ''}</div></div><span class="st ${s[2]}">${s[1]}</span></div>`; }).join('') || '<div class="muted small">Ajoute les personnes que tu contactes pour suivre tes relances.</div>'}${P.length ? `<div class="mini2" style="margin-top:10px"><span class="link gold-t" data-allpros>Tous mes prospects (${P.length}) ›</span></div>` : ''}</div>
       </section>
       <section class="card" id="orders">
         <div class="card-h"><div class="card-t"><span class="ic s">${ic('brief')}</span>Commandes</div><span class="link" data-addord>+ Commande</span></div>
@@ -143,7 +146,7 @@ export default {
         ${ordersAct.map(o => { const s = OST.find(x => x[0] === o.status); const mt = o.status === 'new' ? `Reçue ${o.date === td ? "aujourd'hui" : 'le ' + fmtDate(o.date, { day: 'numeric', month: 'short' })} · à confirmer` : o.status === 'doing' ? (o.due ? `À rendre le ${fmtDate(o.due, { day: 'numeric', month: 'short' })}` : 'En cours') : `Livrée le ${fmtDate(o.delivered || o.date, { day: 'numeric', month: 'short' })}`;
           return `<div class="od" data-ord="${o.id}"><div class="av">${esc(initials(o.client))}</div><div class="tx"><div class="tt">${esc(o.client)}</div><div class="mt">${esc((o.title ? o.title + ' · ' : '') + mt)}</div></div><div class="r"><div class="am">${fmtMoney(o.amount)}</div><span class="st ${s[2]}">${s[1]}</span></div></div>`; }).join('') || '<div class="muted small">Aucune commande en cours.</div>'}
         <div class="tot" style="display:flex;justify-content:space-between;margin-top:12px;padding-top:12px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)"><span>Encaissé en ${new Date().toLocaleDateString('fr-FR', { month: 'long' })}</span><b style="color:var(--gold);font-size:17px">${fmtMoney(paidMonth)}</b></div>
-        <div class="muted small" style="margin-top:6px">Une commande « Terminée » est ajoutée à tes revenus dans Finances.</div>
+        <div class="muted small" style="margin-top:6px">Une commande « Terminée » est ajoutée à tes revenus dans Finances.${b.orders.length ? ` <span class="link gold-t" data-allord>Toutes les commandes (${b.orders.length}) ›</span>` : ''}</div>
       </section>
       <section class="card full">
         <div class="card-h"><div class="card-t"><span class="ic">${ic('heart')}</span>Mes clients</div><span class="count">${cl} client${cl > 1 ? 's' : ''} · ${b.clients.filter(c => clientInfo(c).n >= 2).length} fidèle${b.clients.filter(c => clientInfo(c).n >= 2).length > 1 ? 's' : ''}</span></div>
@@ -164,5 +167,8 @@ export default {
     $('[data-addord]', () => editOrder(null));
     $('[data-ord]', e => editOrder(e.currentTarget.dataset.ord));
     $('[data-cli]', e => editClient(e.currentTarget.dataset.cli));
+    $('[data-allposts]', () => historySheet('Tous mes posts', [...B().posts].sort((a, c) => c.date.localeCompare(a.date)).map(p => ({ id: p.id, t: p.title || (NETS.find(x => x[0] === p.net) || [, p.net])[1], m: `${(NETS.find(x => x[0] === p.net) || [, p.net])[1]} · ${fmtDate(p.date)}`, r: p.done ? 'Publié' : 'Prévu' })), editPost, 'Aucun post pour le moment.'));
+    $('[data-allpros]', () => historySheet('Tous mes prospects', [...B().prospects].sort((a, c) => c.date.localeCompare(a.date)).map(p => ({ id: p.id, t: p.name, m: `${p.via ? 'via ' + p.via + ' · ' : ''}${fmtDate(p.date)}`, r: (PST.find(x => x[0] === p.status) || [, ''])[1] })), editProspect));
+    $('[data-allord]', () => historySheet('Toutes les commandes', [...B().orders].sort((a, c) => (c.date || '').localeCompare(a.date || '')).map(o => ({ id: o.id, t: o.client + (o.title ? ' · ' + o.title : ''), m: fmtDate(o.date), r: fmtMoney(o.amount) + ' · ' + (OST.find(x => x[0] === o.status) || [, ''])[1] })), editOrder));
   },
 };

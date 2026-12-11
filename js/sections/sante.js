@@ -1,5 +1,5 @@
 import * as S from '../store.js';
-import { ic, esc, formSheet, openSheet, closeSheet, toast, fmtDate, lineChart } from '../ui.js';
+import { ic, esc, formSheet, openSheet, closeSheet, toast, fmtDate, lineChart, historySheet } from '../ui.js';
 
 const MOODS = [['Difficile', 'M8 16s1.5-2 4-2 4 2 4 2'], ['Bof', 'M8 15.5s1.5-1 4-1 4 1 4 1'], ['Neutre', 'M8 15h8'], ['Bien', 'M8 14s1.5 2 4 2 4-2 4-2'], ['Super', 'M7.5 13.5s1.5 3 4.5 3 4.5-3 4.5-3']];
 const MEALS = [['pdj', 'Petit-déjeuner', '08:00'], ['dej', 'Déjeuner', '13:00'], ['col', 'Collation', '16:30'], ['din', 'Dîner', '20:00']];
@@ -17,12 +17,13 @@ const mins = t => { const [h, m] = (t || '0:0').split(':').map(Number); return h
 const sleepMin = s => s && s.bed && s.wake ? ((mins(s.wake) - mins(s.bed) + 1440) % 1440) : 0;
 const hm = m => `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`;
 function editSleep(d = S.today()) {
-  const s = H().sleep[d] || { bed: '23:00', wake: '07:00', q: '3' };
+  const had = !!H().sleep[d], s = H().sleep[d] || { bed: '23:00', wake: '07:00', q: '3' };
   formSheet({ title: 'Ma nuit', fields: [
     { name: 'date', label: 'Nuit se terminant le', type: 'date', value: d },
     { name: 'bed', label: 'Couchée à', type: 'time', value: s.bed, half: true }, { name: 'wake', label: 'Levée à', type: 'time', value: s.wake, half: true },
     { name: 'q', label: 'Qualité', type: 'chips', options: ['1', '2', '3', '4', '5'].map(v => [v, v + '/5']), value: String(s.q) }],
-    onSubmit: v => { S.update(st => st.health.sleep[v.date] = { bed: v.bed, wake: v.wake, q: +v.q || 3 }); toast('Nuit enregistrée'); again(); } });
+    onSubmit: v => { S.update(st => { if (had && v.date !== d) delete st.health.sleep[d]; st.health.sleep[v.date] = { bed: v.bed, wake: v.wake, q: +v.q || 3 }; }); toast('Nuit enregistrée'); again(); },
+    onDelete: had ? () => { S.update(st => delete st.health.sleep[d]); again(); } : null, delLabel: 'la nuit du ' + fmtDate(d, { day: 'numeric', month: 'long' }) });
 }
 // ---------- Repas ----------
 function editMeal(slot, d = S.today()) {
@@ -50,6 +51,17 @@ function cycleCalc() {
   const ovu = S.addDays(next, -14), fertStart = S.addDays(ovu, -5), fertEnd = S.addDays(ovu, 1);
   const phase = inPeriod ? 'Règles' : td < S.addDays(ovu, -1) ? 'Folliculaire' : td <= S.addDays(ovu, 1) ? 'Ovulation' : 'Lutéale';
   return { P, avgCycle, avgPeriod, sd, lens, last, day, next, inNext: S.daysBetween(td, next), inPeriod, ovu, fertStart, fertEnd, phase };
+}
+function editPeriod(i) {
+  const p = C().periods[i]; if (!p) return;
+  formSheet({ title: 'Modifier mes règles', fields: [{ name: 'start', label: 'Premier jour', type: 'date', value: p.start, half: true }, { name: 'end', label: 'Dernier jour', type: 'date', value: p.end || '', half: true }],
+    onSubmit: d => { if (!d.start) return false; if (d.end && d.end < d.start) { toast('Le dernier jour est avant le premier'); return false; }
+      S.update(st => { const x = st.cycle.periods[i]; x.start = d.start; x.end = d.end || null; st.cycle.periods.sort((a, b) => a.start.localeCompare(b.start)); }); toast('Règles modifiées'); again(); },
+    onDelete: () => { S.update(st => st.cycle.periods.splice(i, 1)); again(); }, delLabel: 'les règles du ' + fmtDate(p.start, { day: 'numeric', month: 'long' }) });
+}
+function allPeriods() {
+  const P = C().periods.map((p, i) => ({ p, i })).sort((a, b) => b.p.start.localeCompare(a.p.start));
+  historySheet('Mes règles enregistrées', P.map(({ p, i }) => ({ id: String(i), t: 'Du ' + fmtDate(p.start, { day: 'numeric', month: 'long', year: 'numeric' }), m: p.end ? 'au ' + fmtDate(p.end, { day: 'numeric', month: 'long' }) + ` · ${S.daysBetween(p.start, p.end) + 1} jours` : 'en cours' })), id => editPeriod(+id), 'Aucunes règles enregistrées.');
 }
 const periodDays = (p, avg) => { const out = [], end = p.end || S.addDays(p.start, avg - 1); for (let d = p.start; d <= end; d = S.addDays(d, 1)) out.push(d); return out; };
 // Jours de règles pendant le Ramadan = jours de jeûne à rattraper (calendrier hégirien Umm al-Qura)
@@ -106,6 +118,7 @@ function cycleView() {
       <div class="card-h"><div class="card-t"><span class="ic">${ic('chart')}</span>Statistiques</div><span class="count">${k.lens.length} cycle${k.lens.length > 1 ? 's' : ''} suivi${k.lens.length > 1 ? 's' : ''}</span></div>
       <div class="stats3"><div><div class="n">${k.avgCycle} <i>j</i></div><div class="l">Cycle moyen</div></div><div><div class="n">${k.avgPeriod} <i>j</i></div><div class="l">Règles en moyenne</div></div><div><div class="n">${k.sd == null ? '–' : '±' + k.sd} <i>j</i></div><div class="l">Régularité</div></div></div>
       ${hist || '<div class="muted small">L\'historique apparaîtra après tes premiers cycles.</div>'}
+      ${k.P.length ? `<div class="edhint link" data-pall>${ic('edit')} Modifier ou supprimer une date de règles</div>` : ''}
     </section>
     <section class="card">
       <div class="card-h"><div class="card-t"><span class="ic">${ic('moon')}</span>Lien avec Religion</div><span class="count">optionnel</span></div>
@@ -128,7 +141,8 @@ function dayEdit(d) {
   formSheet({ title: fmtDate(d, { weekday: 'long', day: 'numeric', month: 'long' }), fields: [
     { name: 'flow', label: 'Flux', type: 'chips', options: FLOW, value: dd.flow || 'none' }, { name: 'sym', label: 'Symptômes', type: 'multi', options: SYM.map(s => [s, s]), value: dd.sym || [] },
     { name: 'note', label: 'Note', type: 'textarea', value: dd.note || '' }],
-    onSubmit: v => { S.update(st => st.cycle.days[d] = { ...dd, ...v }); again(); } });
+    onSubmit: v => { S.update(st => st.cycle.days[d] = { ...dd, ...v }); again(); },
+    onDelete: C().days[d] ? () => { S.update(st => delete st.cycle.days[d]); again(); } : null, delLabel: 'les notes du ' + fmtDate(d, { day: 'numeric', month: 'long' }) });
 }
 
 // ---------- Vues Santé ----------
@@ -205,7 +219,7 @@ export default {
     if (tab === 'today') body = moodCard(td) + sleepCard(td) + waterCard(td) + mealsCard(td) + cycleRow() + weekCard(td);
     else if (tab === 'sommeil') body = sleepCard(td) + `<section class="card"><div class="card-h"><div class="card-t"><span class="ic s">${ic('cal')}</span>Mes nuits</div></div>${Array.from({ length: 14 }, (_, i) => S.addDays(td, -i)).filter(d => H().sleep[d]).map(d => { const s = H().sleep[d]; return `<div class="meal" data-sleepd="${d}"><span class="t">${fmtDate(d, { day: 'numeric', month: 'short' })}</span><div class="tx"><div class="tt">${hm(sleepMin(s))}</div><div class="mt">${s.bed} → ${s.wake}</div></div><span class="tag2 ${s.q >= 4 ? 'g' : ''}">${s.q}/5</span></div>`; }).join('') || '<div class="empty small">Aucune nuit notée.</div>'}</section>`;
     else if (tab === 'eau') { const h = H(); const days = Array.from({ length: 7 }, (_, i) => S.addDays(td, i - 6)); body = waterCard(td) + `<section class="card"><div class="card-h"><div class="card-t"><span class="ic s">${ic('chart')}</span>7 derniers jours</div><span class="link" data-wgoal>Objectif : ${h.waterGoal} verres</span></div><div class="bars" style="--x:0">${days.map(d => `<div><i class="${(h.water[d] || 0) >= h.waterGoal ? 'g' : ''}" style="height:${Math.max(3, Math.round((h.water[d] || 0) / 10 * 78))}px"></i>${fmtDate(d, { weekday: 'narrow' })}</div>`).join('')}</div></section>`; }
-    else if (tab === 'repas') body = mealsCard(td) + `<section class="card"><div class="card-h"><div class="card-t"><span class="ic s">${ic('cal')}</span>Hier</div></div>${(H().meals[S.addDays(td, -1)] || []).map(m => `<div class="meal"><span class="t">${m.time || ''}</span><div class="tx"><div class="tt">${MEALS.find(x => x[0] === m.slot)[1]}</div><div class="mt">${esc(m.what)}</div></div></div>`).join('') || '<div class="empty small">Rien de noté hier.</div>'}</section>`;
+    else if (tab === 'repas') body = mealsCard(td) + `<section class="card"><div class="card-h"><div class="card-t"><span class="ic s">${ic('cal')}</span>Hier</div></div>${(H().meals[S.addDays(td, -1)] || []).map(m => `<div class="meal" data-mealy="${m.slot}"><span class="t">${m.time || ''}</span><div class="tx"><div class="tt">${MEALS.find(x => x[0] === m.slot)[1]}</div><div class="mt">${esc(m.what)}</div></div></div>`).join('') || '<div class="empty small">Rien de noté hier.</div>'}</section>`;
     else if (tab === 'humeur') body = moodCard(td) + weekCard(td);
     else body = cycleView();
     el.innerHTML = `
@@ -223,6 +237,8 @@ export default {
     $('[data-glass]', e => { const n = +e.currentTarget.dataset.glass; S.update(st => st.health.water[td] = (st.health.water[td] || 0) === n ? n - 1 : n); again(); });
     $('[data-wgoal]', () => formSheet({ title: 'Objectif d\'eau', fields: [{ name: 'g', label: 'Verres de 25 cl par jour', type: 'number', value: H().waterGoal }], onSubmit: d => { S.update(st => st.health.waterGoal = Math.min(16, Math.max(1, +d.g || 8))); again(); } }));
     $('[data-meal]', e => editMeal(e.currentTarget.dataset.meal));
+    $('[data-mealy]', e => editMeal(e.currentTarget.dataset.mealy, S.addDays(td, -1)));
+    $('[data-pall]', allPeriods);
     // Cycle
     $('[data-unlock]', () => pinSheet('Mon code', p => { if (p === C().pin) { unlocked = true; again(); } else toast('Code incorrect'); }));
     $('[data-lockbtn]', () => { if (C().lock) { unlocked = false; again(); toast('Espace verrouillé'); } else toast('Active le verrouillage en bas de la page'); });

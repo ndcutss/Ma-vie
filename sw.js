@@ -1,5 +1,5 @@
 // Service worker : l'app fonctionne hors-ligne (cache de toute l'interface).
-const VERSION = 'mavie-v2';
+const VERSION = 'mavie-v3';
 const FILES = [
   './', './index.html', './manifest.webmanifest',
   './css/base.css', './css/sections.css', './css/app.css',

@@ -125,12 +125,15 @@ function resumeQuran(after) {
   openSheet(`<div class="fh"><span data-close>Fermer</span><b>Reprendre ma lecture</b><span></span></div>
     <p class="muted p">Ouvre ton mushaf à la <b style="color:var(--gold)">page ${q.page}</b> (${esc(SURAHS[q.surah - 1].tr)}). Quand tu as fini, indique combien de pages tu as lues.</p>
     <div class="chips">${[1, 2, 4, 10, 20].map(n => `<span class="chip" data-p="${n}">+ ${n} page${n > 1 ? 's' : ''}</span>`).join('')}</div>
-    <div class="fl">Ou : j'ai lu jusqu'à la page</div><input class="inp" type="number" inputmode="numeric" id="qp" value="${q.page}">
+    <div class="fl">Ou : j'ai lu jusqu'à la page (une page plus petite corrige une erreur)</div><input class="inp" type="number" inputmode="numeric" id="qp" value="${q.page}">
     <button class="btn gold wide" style="margin-top:14px" id="qok">Enregistrer</button>
     ${q.khatmas ? `<p class="muted small" style="margin-top:10px">Khatmas terminées : ${q.khatmas}</p>` : ''}
     <button class="btn ghost wide" style="margin-top:10px" id="qrestart">Recommencer une khatma depuis la page 1</button>`, el => {
     el.querySelectorAll('[data-p]').forEach(c => c.addEventListener('click', () => { readPages(+c.dataset.p); closeSheet(); toast('Lecture enregistrée 📖'); after(); }));
-    el.querySelector('#qok').addEventListener('click', () => { const v = +el.querySelector('#qp').value; if (v >= q.page) readPages(v - q.page + 1); closeSheet(); after(); });
+    el.querySelector('#qok').addEventListener('click', () => { const v = Math.round(+el.querySelector('#qp').value); if (!v || v < 1) return;
+      if (v >= q.page) readPages(v - q.page + 1);
+      else { const back = q.page - (v + 1); S.update(s => { const Q = s.religion.quran; Q.page = Math.max(1, v + 1); const t = S.today(); if (Q.log[t]) { Q.log[t] = Math.max(0, Q.log[t] - back); if (!Q.log[t]) delete Q.log[t]; } const cur = SURAHS.findLast(x => x.start <= Math.min(Q.page, TOTAL_PAGES)); if (cur) Q.surah = cur.n; }); toast(`Corrigé · prochaine page ${v + 1}`); }
+      closeSheet(); after(); });
     el.querySelector('#qrestart').addEventListener('click', () => { if (confirm('Repartir de la page 1 ?')) { S.update(s => { s.religion.quran.page = 1; s.religion.quran.surah = 1; }); closeSheet(); after(); } });
   });
 }
@@ -180,7 +183,8 @@ function fastCard() {
     <div class="wk">${Array.from({ length: 7 }, (_, i) => { const d = S.addDays(mon, i); const v = f.days[d]; const sunnah = f.sunnah && (i === 0 || i === 3) && d >= td && v !== 'fast';
       return `<div>${['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'][i]}<span class="${v === 'fast' ? 'f' : ''} ${sunnah ? 's' : ''}" data-fd="${d}">${+d.slice(8)}</span></div>`; }).join('')}</div>
     <div class="row2" style="margin-top:12px"><button class="btn ghost sm" data-mk="+">+1 à rattraper</button><button class="btn ghost sm" data-mk="done">J'ai rattrapé 1 jour</button></div>
-    <div class="dtot" style="text-align:left;margin-top:10px">Touche un jour pour le marquer jeûné. Pointillés : lundi et jeudi (sunna).</div>
+    <div class="dtot" style="text-align:left;margin-top:10px">Touche un jour pour le marquer jeûné (ou le retirer). Pointillés : lundi et jeudi (sunna).</div>
+    <div class="edhint link" data-mkfix>${ic('edit')} Corriger les jours à rattraper</div>
   </section>`;
 }
 
@@ -283,6 +287,9 @@ export default {
     el.querySelector('[data-dreset]').addEventListener('click', () => { if (confirm('Remettre ce compteur à 0 pour aujourd\'hui ?')) { S.update(s => { const c = s.religion.dhikr.counts[S.today()]; if (c) c[s.religion.dhikr.cur] = 0; }); again(); } });
     el.querySelector('[data-dtarget]').addEventListener('click', () => { S.update(s => { const t = s.religion.dhikr.target; s.religion.dhikr.target = t === 33 ? 100 : t === 100 ? 99 : 33; }); again(); });
     el.querySelectorAll('[data-fd]').forEach(b => b.addEventListener('click', () => { const d = b.dataset.fd; S.update(s => { const f = s.religion.fast.days; f[d] = f[d] === 'fast' ? undefined : 'fast'; if (!f[d]) delete f[d]; }); again(); }));
+    el.querySelector('[data-mkfix]')?.addEventListener('click', () => { const f = R().fast; formSheet({ title: 'Corriger mes jours', fields: [
+      { name: 'to', label: 'Jours à rattraper ajoutés à la main', type: 'number', value: f.toMakeUp, half: true }, { name: 'done', label: 'Jours déjà rattrapés', type: 'number', value: f.madeUp, half: true }],
+      onSubmit: d => { S.update(s => { s.religion.fast.toMakeUp = Math.max(0, Math.round(+d.to || 0)); s.religion.fast.madeUp = Math.max(0, Math.round(+d.done || 0)); }); toast('Corrigé ✓'); again(); } }); });
     el.querySelectorAll('[data-mk]').forEach(b => b.addEventListener('click', () => { S.update(s => { const f = s.religion.fast; if (b.dataset.mk === '+') f.toMakeUp++; else f.madeUp++; }); again(); }));
     el.querySelectorAll('[data-sf]').forEach(b => b.addEventListener('click', () => { sFilter = b.dataset.sf; again(); }));
     el.querySelector('[data-sadd]').addEventListener('click', () => chooseSurah(again, true));

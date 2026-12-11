@@ -1,5 +1,5 @@
 import * as S from '../store.js';
-import { ic, esc, formSheet, toast, fmtDate, chk } from '../ui.js';
+import { ic, esc, formSheet, toast, fmtDate, chk, askDelete, historySheet } from '../ui.js';
 
 const AISLES = ['Frais', 'Fruits et légumes', 'Épicerie', 'Boissons', 'Hygiène', 'Maison', 'Autres'];
 const GUESS = [
@@ -108,6 +108,7 @@ export default {
       ${show('rdv') ? `<section class="card">
         <div class="card-h"><div class="card-t"><span class="ic s">${ic('cal')}</span>Rendez-vous</div><span class="link" data-addrdv>+ Rendez-vous</span></div>
         ${appts.map(a => `<div class="rdv2" data-rdv="${a.id}"><div class="d"><small>${fmtDate(a.date, { weekday: 'short' }).replace('.', '')}</small><b>${+a.date.slice(8)}</b></div><div class="tx"><div class="tt">${esc(a.title)}${a.time ? ' · ' + a.time : ''}</div><div class="mt">${esc(a.place || '')}${a.date === S.addDays(td, 1) ? (a.place ? ' · ' : '') + 'demain' : a.date === td ? (a.place ? ' · ' : '') + "aujourd'hui" : ''}</div>${a.bring ? `<div class="prep">À emporter : ${esc(a.bring)}</div>` : ''}</div></div>`).join('') || '<div class="muted small">Aucun rendez-vous à venir.</div>'}
+        ${S.get().appointments.some(a => a.date < td) ? `<div class="more-l" data-pastrdv>Rendez-vous passés ›</div>` : ''}
       </section>` : ''}`;
     const $ = (s, f) => el.querySelectorAll(s).forEach(b => b.addEventListener('click', f));
     $('[data-seg]', e => { seg = e.currentTarget.dataset.seg; again(); });
@@ -120,7 +121,8 @@ export default {
       S.update(st => st.home.shop.push({ id: S.uid(), name: name[0].toUpperCase() + name.slice(1), qty, aisle, done: false }));
       again(); setTimeout(() => el.querySelector('#addi')?.focus(), 30);
     });
-    $('[data-clear]', () => { S.update(st => st.home.shop = st.home.shop.filter(i => !i.done)); again(); });
+    $('[data-clear]', () => { const n = H().shop.filter(i => i.done).length; askDelete(`${n} article${n > 1 ? 's' : ''} coché${n > 1 ? 's' : ''} de la liste`, () => { S.update(st => st.home.shop = st.home.shop.filter(i => !i.done)); again(); }); });
+    $('[data-pastrdv]', () => historySheet('Rendez-vous passés', S.get().appointments.filter(a => a.date < td).sort((a, b) => b.date.localeCompare(a.date)).map(a => ({ id: a.id, t: a.title, m: fmtDate(a.date) + (a.time ? ' · ' + a.time : '') + (a.place ? ' · ' + a.place : '') })), id => addAppointment({}, id)));
     $('[data-addch]', () => editChore(null));
     $('[data-ch]', e => { const id = e.currentTarget.dataset.ch; if (e.target.closest('[data-chdone]')) { S.update(st => st.home.chores.find(x => x.id === id).last = td); toast('Bien joué ✓'); again(); } else editChore(id); });
     $('[data-adddoc]', () => editDoc(null));
